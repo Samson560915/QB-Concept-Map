@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>QB Lit Canon Map</title>
+  <script src="https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { display: flex; height: 100vh; background: #0f172a; color: #f8fafc; }
+    #cy { flex: 1; height: 100%; }
+    #panel {
+      width: 340px; background: #1e293b; border-left: 1px solid #334155;
+      padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 4px;
+      font-size: 12px; font-weight: 600; text-transform: uppercase; width: fit-content;
+    }
+    .author { background: #3b82f6; }
+    .work { background: #10b981; }
+    .movement { background: #f59e0b; color: #0f172a; }
+    h2 { font-size: 20px; }
+    .meta { font-size: 12px; color: #93c5fd; }
+    p { font-size: 14px; line-height: 1.5; color: #cbd5e1; }
+    .hint { font-size: 12px; color: #94a3b8; margin-top: auto; }
+  </style>
+</head>
+<body>
+  <div id="cy"></div>
+  <div id="panel">
+    <span class="badge author" id="item-type">Quizbowl Lit Map</span>
+    <h2 id="item-title">Loading graph...</h2>
+    <div class="meta" id="item-meta"></div>
+    <p id="item-desc">Fetching lit_graph.json...</p>
+    <p class="hint">Run via local server (e.g. python3 -m http.server) so fetch() works.</p>
+  </div>
+
+  <script>
+    const typeEl = document.getElementById('item-type');
+    const titleEl = document.getElementById('item-title');
+    const metaEl = document.getElementById('item-meta');
+    const descEl = document.getElementById('item-desc');
+
+    function getFrequencyRange(elements) {
+      const freqs = elements
+        .filter(el => el.data && !el.data.source && typeof el.data.frequency === 'number')
+        .map(el => el.data.frequency);
+
+      if (freqs.length === 0) return { min: 0, max: 1 };
+      const min = Math.min(...freqs);
+      const max = Math.max(...freqs);
+      return min === max ? { min: 0, max: max || 1 } : { min, max };
+    }
+
+    async function initMap() {
+      try {
+        const res = await fetch('lit_graph.json');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const elements = Array.isArray(json) ? json : (json.elements || []);
+        const { min, max } = getFrequencyRange(elements);
+
+        const cy = cytoscape({
+          container: document.getElementById('cy'),
+          elements,
+          style: [
+            {
+              selector: 'node',
+              style: {
+                'label': 'data(label)',
+                'color': '#f8fafc',
+                'font-size': '12px',
+                'text-valign': 'bottom',
+                'text-margin-y': '6px',
+                'width': `mapData(frequency, ${min}, ${max}, 24, 68)`,
+                'height': `mapData(frequency, ${min}, ${max}, 24, 68)`
+              }
+            },
+            { selector: 'node[type="author"]', style: { 'background-color': '#3b82f6' } },
+            { selector: 'node[type="work"]', style: { 'background-color': '#10b981' } },
+            { selector: 'node[type="movement"]', style: { 'background-color': '#f59e0b', 'shape': 'diamond' } },
+            {
+              selector: 'edge',
+              style: {
+                'width': 'mapData(weight, 1, 10, 1, 6)',
+                'line-color': '#475569',
+                'target-arrow-color': '#475569',
+                'target-arrow-shape': 'triangle',
+                'curve-style': 'bezier'
+              }
+            }
+          ],
+          layout: { 
+            name: 'cose',
+            nodeRepulsion: 100000,
+            gravity: 0.05,
+            nodeOverlap: 20, 
+            padding: 50,
+            animate: false,
+            fit: true,
+            idealEdgeLength: function(edge) {
+                const w = edge.data('weight') || 1;
+                // Example: weight 1 -> ~220px, weight 5 -> ~100px, weight 10+ -> 60px min
+                return Math.max(60, 250 - (w * 30));
+            },
+
+            // Stronger weight = higher elasticity (stronger spring pull)
+            edgeElasticity: function(edge) {
+                const w = edge.data('weight') || 1;
+                // Scales pull strength up with weight
+                return Math.min(200, 40 + (w * 20));
+            }
+         }
+        });
+
+        titleEl.textContent = 'Click a node or line';
+        descEl.textContent = `Loaded ${cy.nodes().length} nodes and ${cy.edges().length} edges from lit_graph.json.`;
+
+        cy.on('tap', 'node', (evt) => {
+          const d = evt.target.data();
+          typeEl.textContent = d.type || 'node';
+          typeEl.className = `badge ${d.type || 'author'}`;
+          titleEl.textContent = d.label || d.id;
+          metaEl.textContent = typeof d.frequency === 'number' ? `Frequency score: ${d.frequency}` : '';
+          descEl.textContent = d.desc || 'No description available.';
+        });
+
+        cy.on('tap', 'edge', (evt) => {
+          const d = evt.target.data();
+          typeEl.textContent = 'Connection';
+          typeEl.className = 'badge movement';
+          titleEl.textContent = d.label || 'Connected';
+          metaEl.textContent = `${d.source} → ${d.target}`;
+          descEl.textContent = d.desc || 'No clue note available.';
+        });
+      } catch (err) {
+        titleEl.textContent = 'Could not load lit_graph.json';
+        descEl.textContent = `Make sure lit_graph.json is in the same folder and you opened the page through a local web server. (${err.message})`;
+      }
+    }
+
+    initMap();
+  </script>
+</body>
+</html>
+
