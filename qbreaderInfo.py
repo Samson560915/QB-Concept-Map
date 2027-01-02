@@ -60,6 +60,62 @@ def get_top_answers(category="Literature", limit=25):
     res.raise_for_status()
     return res.json().get("frequencyList", [])
 
+ALL_CATEGORIES = [
+    "Literature",
+    "History",
+    "Science",
+    "Fine Arts",
+    "Religion",
+    "Mythology",
+    "Philosophy",
+    "Social Science",
+    "Current Events",
+    "Geography",
+    "Other Academic",
+    #"Trash",
+]
+
+def get_top_answers_all_categories(limit=50):
+    combined = {}
+    for cat in ALL_CATEGORIES:
+        params = {
+            "category": cat,
+            "limit": limit,
+            "questionType": "tossup",
+        }
+        res = requests.get(f"{BASE_URL}/frequency-list", params=params, timeout=15)
+        res.raise_for_status()
+        for item in res.json().get("frequencyList", []):
+            ans = item.get("answer", "")
+            cnt = item.get("count", item.get("frequency", 0))
+            if not ans:
+                continue
+            key = ans.lower()
+            if key not in combined:
+                combined[key] = {
+                    "answer": ans,
+                    "count": cnt,
+                    "category_counts": {cat: cnt},
+                }
+            else:
+                combined[key]["count"] += cnt
+                cat_counts = combined[key]["category_counts"]
+                cat_counts[cat] = cat_counts.get(cat, 0) + cnt
+        time.sleep(0.1)
+
+    results = []
+    for entry in combined.values():
+        top_category = max(entry["category_counts"].items(), key=lambda pair: pair[1])[0]
+        results.append({
+            "answer": entry["answer"],
+            "count": entry["count"],
+            "category": top_category,
+            "category_counts": entry["category_counts"],
+        })
+
+    return sorted(results, key=lambda x: x["count"], reverse=True)
+
+
 def matching_sentences(terms: list[str], tossup_text: str) -> list[str]:
     """Return sentences from tossup_text that match any term in terms."""
     sentences = re.split(r"(?<=[.!?])\s+", tossup_text.strip())
@@ -79,7 +135,7 @@ def get_tossups_for_answer(answer: str, max_return=15):
         "q": answer,
         "searchType": "answer",
         "questionType": "tossup",
-        "categories": "Literature",
+        #"categories": "Literature",
         "maxReturnLength": max_return,
     }
     res = requests.get(f"{BASE_URL}/query", params=params, timeout=15)
@@ -95,21 +151,31 @@ def get_tossups_for_answer(answer: str, max_return=15):
 
 
 def main():
-    freq_items = get_top_answers(category="Literature", limit=1000)
+    freq_items = get_top_answers_all_categories(limit=2000)
     print(f"[DEBUG] Raw frequency items returned: {len(freq_items)}")
+
+    min_node_frequency = 15
 
     merged_answers = {}
     for item in freq_items:
+
+        freq = item.get("count", 0)
+        cat = item.get("category", "work")
+
+        if freq <= min_node_frequency:
+            continue
+
         canon_label = clean_answer(item.get("answer", ""))
         if not canon_label:
             continue
         key = canon_label.lower()
-        freq = item.get("frequency", 0)
+        
         if key not in merged_answers:
             merged_answers[key] = {
                 "id": key,
                 "label": canon_label,
                 "frequency": freq,
+                "category": cat,
                 "raw_queries": [item["answer"]],
                 "match_terms": build_match_terms(canon_label),
             }
@@ -148,7 +214,7 @@ def main():
             "data": {
                 "id": node_id,
                 "label": info["label"],
-                "type": "work",
+                "type": info.get("category", "work"),
                 "frequency": info["frequency"],
                 "desc": " | ".join(sample_clues) or "No sample clues fetched.",
             }

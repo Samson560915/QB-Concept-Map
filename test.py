@@ -6,7 +6,6 @@ params = {
     "q": "Beowulf",
     "searchType": "answer",
     "questionType": "tossup",
-    "categories": "Literature",
     "maxReturnLength": 3,
 }
 

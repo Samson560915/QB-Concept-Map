@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>QB Lit Canon Map</title>
+  <title>QB Canon Map</title>
   <script src="https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
@@ -16,9 +16,17 @@
       display: inline-block; padding: 3px 8px; border-radius: 4px;
       font-size: 12px; font-weight: 600; text-transform: uppercase; width: fit-content;
     }
-    .author { background: #3b82f6; }
-    .work { background: #10b981; }
-    .movement { background: #f59e0b; color: #0f172a; }
+    .literature { background: #8a0000; }
+    .history { background: #845e0c; }
+    .science { background: #0d6100; }
+    .finearts { background: #480087; }
+    .religion { background: #870063; }
+    .mythology { background: #87003f; }
+    .philosophy { background: #007387; }
+    .socialscience { background: #00876c; }
+    .currentevents { background: #414141; }
+    .geography { background: #488700; }
+    .otheracademic { background: #3e2500; }
     h2 { font-size: 20px; }
     .meta { font-size: 12px; color: #93c5fd; }
     p { font-size: 14px; line-height: 1.5; color: #cbd5e1; }
@@ -76,9 +84,17 @@
                 'height': `mapData(frequency, ${min}, ${max}, 24, 68)`
               }
             },
-            { selector: 'node[type="author"]', style: { 'background-color': '#3b82f6' } },
-            { selector: 'node[type="work"]', style: { 'background-color': '#10b981' } },
-            { selector: 'node[type="movement"]', style: { 'background-color': '#f59e0b', 'shape': 'diamond' } },
+            { selector: 'node[type="Literature"]', style: { 'background-color': '#8a0000' } },
+            { selector: 'node[type="History"]', style: { 'background-color': '#845e0c' } },
+            { selector: 'node[type="Science"]', style: { 'background-color': '#0d6100' } },
+            { selector: 'node[type="Fine Arts"]', style: { 'background-color': '#480087' } },
+            { selector: 'node[type="Religion"]', style: { 'background-color': '#870063' } },
+            { selector: 'node[type="Mythology"]', style: { 'background-color': '#87003f' } },
+            { selector: 'node[type="Philosophy"]', style: { 'background-color': '#007387' } },
+            { selector: 'node[type="Social Science"]', style: { 'background-color': '#00876c' } },
+            { selector: 'node[type="Current Events"]', style: { 'background-color': '#414141' } },
+            { selector: 'node[type="Geography"]', style: { 'background-color': '#488700' } },
+            { selector: 'node[type="Other Academic"]', style: { 'background-color': '#3e2500' } },
             {
               selector: 'edge',
               style: {
@@ -92,7 +108,7 @@
           ],
           layout: { 
             name: 'cose',
-            nodeRepulsion: 100000,
+            nodeRepulsion: 5000000,
             gravity: 0.05,
             nodeOverlap: 20, 
             padding: 50,
